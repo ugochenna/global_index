@@ -1,146 +1,139 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import GlobeViewer from './components/GlobeViewer';
 import InfoPanel from './components/InfoPanel';
-import ControlBar from './components/ControlBar';
+import ControlBar, { norm } from './components/ControlBar';
 import { GLOSSARY } from './constants';
-import { useStockData } from './hooks/useStockData';
-import { StockData, Region } from './types';
-import { HelpCircle, RefreshCw } from 'lucide-react';
+import { PLACES } from './data/places';
+import { Place, Region, IndexInfo } from './types';
+import { HelpCircle, X } from 'lucide-react';
+
+const US_GDP = PLACES.find(p => p.id === 'usa')!.gdp.trillions;
 
 const App: React.FC = () => {
-  const { stockData, lastUpdated, isLoading, refresh } = useStockData();
-  const [selectedCountry, setSelectedCountry] = useState<StockData | null>(null);
+  const [selected, setSelected] = useState<Place | null>(null);
   const [activeRegion, setActiveRegion] = useState<Region | null>(null);
   const [isTouring, setIsTouring] = useState(false);
   const [showGlossary, setShowGlossary] = useState(false);
+  const [showHint, setShowHint] = useState(true);
+  const [startTab, setStartTab] = useState(0);
+  const [openSeq, setOpenSeq] = useState(0);
+  const [regionTick, setRegionTick] = useState(0);
 
-  const handleCountryClick = useCallback((data: StockData) => {
-    // If we click manually during a tour, stop the tour
-    if (isTouring) {
-        setIsTouring(false);
-    }
-    setSelectedCountry(data);
-  }, [isTouring]);
+  // Hide the first hint once the globe is touched, or after a few seconds
+  useEffect(() => {
+    const hide = () => setShowHint(false);
+    const t = setTimeout(hide, 8000);
+    window.addEventListener('pointerdown', hide, { once: true });
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', hide); };
+  }, []);
 
-  const handleSearch = (id: string) => {
-    const found = stockData.find(d => d.id === id);
+  // Clicking a dot during a tour shows that place; the tour itself also uses this
+  const open = useCallback((p: Place, tab = 0) => { setStartTab(tab); setOpenSeq(n => n + 1); setSelected(p); }, []);
+  const handlePick = useCallback((p: Place) => open(p), [open]);
+  const handleManualPick = useCallback((p: Place) => { setIsTouring(false); open(p); }, [open]);
+
+  const handleSearch = (id: string, term: string) => {
+    const found = PLACES.find(d => d.id === id);
     if (found) {
-      setSelectedCountry(found);
-      setIsTouring(false);
-      // Ensure the searched country is visible by clearing any active region filter
-      // This fixes the bug where searching for a country outside the current filter wouldn't show the marker
+      // Open the tab that best matches what was typed: index name first, then a company, then the exchange
+      const t = norm(term).trimEnd();
+      const pick = (f: (x: IndexInfo) => string[]) => found.indexes.findIndex(x => f(x).some(w => norm(w).includes(t)));
+      let i = pick(x => [x.name, x.fullName]);
+      if (i < 0) i = pick(x => x.members);
+      if (i < 0) i = pick(x => [x.exchange]);
       setActiveRegion(null);
+      setIsTouring(false);
+      open(found, i > 0 ? i : 0);
     }
   };
 
-  const handleRegionFilter = (region: Region | null) => {
-    setActiveRegion(region);
-    setSelectedCountry(null); // Clear selection when changing filter
+  const handleRegion = (r: Region | null) => {
+    setActiveRegion(r);
+    setRegionTick(n => n + 1);
+    setSelected(null);
     setIsTouring(false);
   };
 
-  const handleToggleTour = () => {
-    setIsTouring(!isTouring);
-    if (!isTouring) {
-        // Clear selection to let tour start freshly
-        setSelectedCountry(null);
-    }
+  const toggleTour = () => {
+    setSelected(null);
+    setIsTouring(t => !t);
   };
 
   return (
-    <div className="relative w-full h-screen bg-slate-950 overflow-hidden">
-      
-      {/* 3D Globe Layer */}
+    <div className="relative w-full h-[100dvh] bg-slate-950 overflow-hidden">
       <GlobeViewer
-        data={stockData}
-        onCountryClick={handleCountryClick}
-        selectedId={selectedCountry?.id || null}
+        data={PLACES}
+        onCountryClick={handleManualPick}
+        onTourStep={handlePick}
+        selectedId={selected?.id || null}
         activeRegion={activeRegion}
         isTouring={isTouring}
+        regionTick={regionTick}
       />
 
-      {/* Brand Header */}
-      <div className="absolute top-4 left-4 z-20 pointer-events-none flex flex-col items-center">
-        <img
-          src="/teenvestor-logo.png"
-          alt="TeenVestor"
-          className="h-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-        />
-        <p className="text-slate-300 text-sm font-semibold mt-1 tracking-wide drop-shadow-md text-center">
-          Global Markets 3D
-        </p>
+      {/* Brand */}
+      <div className="absolute top-3 left-3 z-20 pointer-events-none flex flex-col items-start">
+        <img src="/teenvestor-logo.png" alt="TeenVestor" className="h-9 sm:h-10 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
+        <h1 className="text-white text-base sm:text-lg font-bold mt-1 drop-shadow-md">Indexes Around the World</h1>
       </div>
 
-      {/* Data Status Indicator */}
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
-        {lastUpdated && (
-          <span className="text-xs text-slate-400 bg-slate-900/70 px-2 py-1 rounded">
-            Updated: {new Date(lastUpdated).toLocaleString()}
-          </span>
-        )}
-        <button
-          onClick={refresh}
-          disabled={isLoading}
-          className="p-2 bg-slate-800/80 hover:bg-slate-700 text-white rounded-full transition-colors disabled:opacity-50"
-          title="Refresh data"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
-
-      {/* Info Panel Overlay */}
       <InfoPanel
-        data={selectedCountry}
-        onClose={() => setSelectedCountry(null)}
-        lastUpdated={lastUpdated}
+        key={openSeq}
+        data={selected}
+        startTab={startTab}
+        usGdp={US_GDP}
+        isTouring={isTouring}
+        onStopTour={() => setIsTouring(false)}
+        onUserInteract={() => setIsTouring(false)}
+        onClose={() => { setSelected(null); setIsTouring(false); }}
       />
 
-      {/* Bottom Controls */}
       <ControlBar
         onSearch={handleSearch}
-        onFilterRegion={handleRegionFilter}
+        onFilterRegion={handleRegion}
         activeRegion={activeRegion}
         isTouring={isTouring}
-        onToggleTour={handleToggleTour}
-        stockData={stockData}
+        onToggleTour={toggleTour}
+        places={PLACES}
+        hideOnPhone={!!selected}
       />
 
-      {/* Glossary / Help Button */}
-      <div className="absolute bottom-6 right-6 z-30">
-        <button 
-          onClick={() => setShowGlossary(!showGlossary)}
-          className="bg-slate-800/80 hover:bg-blue-600 text-white p-3 rounded-full shadow-lg border border-slate-600 transition-colors"
-          title="Learn Terms"
+      {/* Key terms */}
+      <div className={`absolute top-3 right-3 z-20 ${selected ? 'hidden' : ''}`}>
+        <button
+          onClick={() => setShowGlossary(s => !s)}
+          className="flex items-center gap-1.5 bg-slate-800/85 hover:bg-blue-600 text-white text-sm font-semibold px-3 py-2 rounded-full shadow-lg border border-slate-600 transition-colors"
+          aria-expanded={showGlossary}
         >
-          <HelpCircle className="w-6 h-6" />
+          <HelpCircle className="w-4 h-4" /> Key terms
         </button>
-
-        {/* Glossary Popover */}
         {showGlossary && (
-            <div className="absolute bottom-14 right-0 w-72 bg-slate-900/95 border border-slate-600 rounded-xl p-4 shadow-2xl text-white backdrop-blur-sm animate-in fade-in slide-in-from-bottom-5">
-                <h3 className="font-bold text-blue-400 mb-3 text-lg">Key Terms</h3>
-                <div className="space-y-4 max-h-64 overflow-y-auto custom-scrollbar pr-2">
-                    {GLOSSARY.map((item, idx) => (
-                        <div key={idx}>
-                            <p className="text-xs font-bold text-slate-300 uppercase">{item.term}</p>
-                            <p className="text-sm text-slate-400 leading-snug">{item.definition}</p>
-                        </div>
-                    ))}
-                </div>
+          <div className="absolute top-12 right-0 w-[min(20rem,calc(100vw-1.5rem))] bg-slate-900/95 border border-slate-600 rounded-xl p-4 shadow-2xl text-white backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-bold text-blue-300 text-lg">Key terms</h3>
+              <button onClick={() => setShowGlossary(false)} aria-label="Close key terms" className="p-1 hover:bg-slate-700 rounded-full"><X className="w-4 h-4" /></button>
             </div>
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto custom-scrollbar pr-1">
+              {GLOSSARY.map(g => (
+                <div key={g.term}>
+                  <p className="text-sm font-bold text-slate-200">{g.term}</p>
+                  <p className="text-sm text-slate-400 leading-snug">{g.definition}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Start Instruction Overlay (Disappears on interaction) */}
-      {!selectedCountry && !isTouring && !activeRegion && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none z-10 animate-pulse">
-            <div className="bg-black/40 backdrop-blur-sm px-6 py-4 rounded-2xl border border-white/10">
-                <p className="text-white text-lg font-light">Drag to Rotate • Scroll to Zoom</p>
-                <p className="text-blue-300 font-bold mt-1">Click a country to explore!</p>
-            </div>
+      {/* First hint */}
+      {showHint && !selected && !isTouring && !activeRegion && !showGlossary && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none z-10">
+          <div className="bg-black/45 backdrop-blur-sm px-5 py-3 rounded-2xl border border-white/10">
+            <p className="text-white text-base font-light">Drag to spin the globe</p>
+            <p className="text-blue-300 font-bold mt-0.5">Tap or click a dot to explore</p>
+          </div>
         </div>
       )}
-
     </div>
   );
 };

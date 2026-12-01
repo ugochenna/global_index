@@ -1,20 +1,17 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Indexes Around the World (TeenVestor)
 
-# Run and deploy your AI Studio app
+An interactive 3D globe for teens to explore the main stock market indexes in 29 countries and places.
+Each place shows its index (what it tracks, how many companies, when it started and well-known companies in it),
+the index's closing level at the end of 2025, its currency and exchange rate, and the size of its economy.
 
-This contains everything you need to run your app locally.
+All facts are fixed in `data/places.ts` and were checked against index providers, exchanges and official sources.
+Index levels and exchange rates are dated (end of 2025) and are meant to be updated once a year.
 
-View your app in AI Studio: https://ai.studio/apps/temp/1
+## Run locally
 
-## Run Locally
+1. `npm install`
+2. `npm run dev`
 
-**Prerequisites:**  Node.js
+## Build
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+`npm run build` (output in `dist/`)

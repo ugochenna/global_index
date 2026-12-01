@@ -1,112 +1,118 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import Globe, { GlobeMethods } from 'react-globe.gl';
-import { StockData, Region } from '../types';
-import { REGION_COLORS } from '../constants';
+import { Place, Region } from '../types';
+import { REGION_COLORS, REGION_VIEW } from '../constants';
 
 interface GlobeViewerProps {
-  data: StockData[];
-  onCountryClick: (data: StockData) => void;
+  data: Place[];
+  onCountryClick: (data: Place) => void;
+  onTourStep: (data: Place) => void;
   selectedId: string | null;
   activeRegion: Region | null;
   isTouring: boolean;
+  regionTick: number;
 }
 
-const GlobeViewer: React.FC<GlobeViewerProps> = ({ 
-  data, 
-  onCountryClick, 
-  selectedId, 
-  activeRegion, 
-  isTouring 
-}) => {
-  const globeEl = useRef<GlobeMethods | undefined>(undefined);
-  const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
+const rgba = (hex: string, a: number) =>
+  `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
 
-  // Handle window resize
+const GlobeViewer: React.FC<GlobeViewerProps> = ({ data, onCountryClick, onTourStep, selectedId, activeRegion, isTouring, regionTick }) => {
+  const globeEl = useRef<GlobeMethods | undefined>(undefined);
+  const last = useRef<Place | null>(null);
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  const narrow = size.width < 640;
+
   useEffect(() => {
-    const handleResize = () => {
-      setDimensions({ width: window.innerWidth, height: window.innerHeight });
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Filter Data
-  const visibleData = useMemo(() => {
-    if (!activeRegion) return data;
-    return data.filter(d => d.region === activeRegion);
-  }, [data, activeRegion]);
+  const visible = useMemo(() => (activeRegion ? data.filter(d => d.region === activeRegion) : data), [data, activeRegion]);
 
-  // Focus on selected country
+  // Start a little farther out on phones so the whole globe fits
   useEffect(() => {
-    if (selectedId && globeEl.current) {
-      const country = data.find(d => d.id === selectedId);
-      if (country) {
-        globeEl.current.pointOfView({ lat: country.lat, lng: country.lng, altitude: 1.5 }, 1000);
+    globeEl.current?.pointOfView({ lat: 20, lng: 10, altitude: narrow ? 2.9 : 2.3 }, 0);
+  }, [narrow]);
+
+  // Turn to a region when its button is pressed
+  useEffect(() => {
+    if (!activeRegion || !globeEl.current) return;
+    const v = REGION_VIEW[activeRegion];
+    globeEl.current.pointOfView({ lat: v.lat, lng: v.lng, altitude: narrow ? 2.6 : 2.0 }, 1000);
+  }, [activeRegion, narrow, regionTick]);
+
+  // Fly to the selected place
+  useEffect(() => {
+    if (!globeEl.current) return;
+    if (!selectedId) {
+      // On phones the view was tilted to sit above the panel; tilt back when it closes
+      if (narrow && last.current) {
+        const v = activeRegion ? REGION_VIEW[activeRegion] : last.current;
+        globeEl.current.pointOfView({ lat: v.lat, lng: v.lng, altitude: activeRegion ? 2.6 : 2.9 }, 800);
+        last.current = null;
       }
+      return;
     }
-  }, [selectedId, data]);
+    const p = data.find(d => d.id === selectedId);
+    last.current = p || null;
+    if (p) globeEl.current.pointOfView({ lat: narrow ? p.lat - 45 : p.lat, lng: narrow ? p.lng : p.lng + (size.width < 1100 ? 32 : 18), altitude: narrow ? 1.8 : 1.7 }, 1000);
+  }, [selectedId, data, narrow, size.width, activeRegion]);
 
-  // Tour Mode Logic
+  // Tour: visit each visible place in turn
   useEffect(() => {
-    let tourInterval: ReturnType<typeof setInterval>;
-    if (isTouring && globeEl.current) {
-        let index = 0;
-        const tourStep = () => {
-            if (index >= visibleData.length) index = 0;
-            const target = visibleData[index];
-            globeEl.current?.pointOfView({ lat: target.lat, lng: target.lng, altitude: 1.8 }, 2000);
-            onCountryClick(target); // Auto select the country
-            index++;
-        };
-        
-        tourStep(); // Start immediately
-        tourInterval = setInterval(tourStep, 6000); // Move every 6 seconds
-    }
-
-    return () => {
-        if (tourInterval) clearInterval(tourInterval);
+    if (!isTouring || !globeEl.current) return;
+    let i = 0;
+    const step = () => {
+      if (!visible.length) return;
+      if (i >= visible.length) i = 0;
+      onTourStep(visible[i]);
+      i++;
     };
-  }, [isTouring, visibleData, onCountryClick]);
+    step();
+    const t = setInterval(step, 9000);
+    return () => clearInterval(t);
+  }, [isTouring, visible, onTourStep]);
 
-
-  // Auto Rotation when idle (and not touring/selected)
+  // Spin slowly when nothing is selected
   useEffect(() => {
-    if (globeEl.current) {
-      globeEl.current.controls().autoRotate = !selectedId && !isTouring;
-      globeEl.current.controls().autoRotateSpeed = 0.5;
+    const c = globeEl.current?.controls();
+    if (c) {
+      c.autoRotate = !selectedId && !isTouring && !activeRegion;
+      c.autoRotateSpeed = 0.5;
     }
-  }, [selectedId, isTouring]);
+  }, [selectedId, isTouring, activeRegion]);
 
   return (
     <div className="cursor-move">
       <Globe
         ref={globeEl}
-        width={dimensions.width}
-        height={dimensions.height}
-        globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
-        backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
-        
-        // Atmosphere
+        width={size.width}
+        height={size.height}
+        globeImageUrl="/img/earth-blue-marble.jpg"
+        backgroundImageUrl="/img/night-sky.jpg"
         atmosphereColor="#3b82f6"
         atmosphereAltitude={0.15}
-
-        // Labels (The clickable dots)
-        labelsData={visibleData}
-        labelLat={d => (d as StockData).lat}
-        labelLng={d => (d as StockData).lng}
-        labelText={d => (d as StockData).country}
-        labelSize={d => (d as StockData).id === selectedId ? 1.5 : 0.5}
-        labelDotRadius={d => (d as StockData).id === selectedId ? 1.2 : 0.6}
-        labelColor={d => (d as StockData).id === selectedId ? '#ffffff' : REGION_COLORS[(d as StockData).region]}
-        labelResolution={2}
-        
-        // Interaction
-        onLabelClick={(d) => onCountryClick(d as StockData)}
-        
-        // Rings for visual flair
-        ringsData={visibleData}
-        ringColor={d => (color: any) => `rgba(${parseInt(REGION_COLORS[(d as StockData).region].slice(1,3), 16)}, ${parseInt(REGION_COLORS[(d as StockData).region].slice(3,5), 16)}, ${parseInt(REGION_COLORS[(d as StockData).region].slice(5,7), 16)}, ${color})`}
-        ringMaxRadius={d => (d as StockData).id === selectedId ? 8 : 3}
+        labelsData={visible}
+        labelLat={d => { const p = d as Place; const r = p.id === selectedId ? 1.1 : narrow ? 0.9 : 0.6; return p.lat - r - 0.4; }}
+        labelLng={d => (d as Place).lng}
+        labelText={d => (d as Place).name}
+        labelSize={d => ((d as Place).id === selectedId ? (narrow ? 1.1 : 1.4) : narrow ? 0.85 : activeRegion ? 0.9 : 0.7)}
+        labelDotRadius={0}
+        labelColor={d => ((d as Place).id === selectedId ? '#ffffff' : 'rgba(255,255,255,0.88)')}
+        labelResolution={3}
+        labelAltitude={0.012}
+        onLabelClick={d => onCountryClick(d as Place)}
+        pointsData={visible}
+        pointLat={d => (d as Place).lat}
+        pointLng={d => (d as Place).lng}
+        pointColor={d => ((d as Place).id === selectedId ? '#ffffff' : REGION_COLORS[(d as Place).region])}
+        pointRadius={d => ((d as Place).id === selectedId ? 1.1 : narrow ? 0.9 : 0.6)}
+        pointAltitude={0.01}
+        onPointClick={d => onCountryClick(d as Place)}
+        ringsData={visible}
+        ringColor={d => (t: number) => rgba(REGION_COLORS[(d as Place).region], 1 - t)}
+        ringMaxRadius={d => ((d as Place).id === selectedId ? 8 : 3)}
         ringPropagationSpeed={2}
         ringRepeatPeriod={1000}
       />

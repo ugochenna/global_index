@@ -1,166 +1,166 @@
-import React, { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { X, Info } from 'lucide-react';
-import { StockData, ComparisonData } from '../types';
-import { US_GDP } from '../constants';
+import React, { useState } from 'react';
+import { X, TrendingUp, TrendingDown, Building2, Calendar, Landmark, Coins, Globe2, Lightbulb, Square } from 'lucide-react';
+import { Place } from '../types';
+import { REGION_COLORS } from '../constants';
 
 interface InfoPanelProps {
-  data: StockData | null;
+  data: Place | null;
+  startTab: number;
+  usGdp: number;
+  isTouring: boolean;
+  onStopTour: () => void;
+  onUserInteract: () => void;
   onClose: () => void;
-  lastUpdated?: string | null;
 }
 
-const InfoPanel: React.FC<InfoPanelProps> = ({ data, onClose, lastUpdated }) => {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+const money = (t: number) => (t >= 1 ? `$${t.toFixed(2)} trillion` : `$${Math.round(t * 1000)} billion`);
 
-  // Reset selected index when the country changes
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [data?.id]);
+const InfoPanel: React.FC<InfoPanelProps> = ({ data, startTab, usGdp, isTouring, onStopTour, onUserInteract, onClose }) => {
+  // The panel is remounted each time a place opens, so it always starts at the top
+  const [tab, setTab] = useState(startTab);
 
   if (!data) return null;
-
-  // Prepare Chart Data
-  const chartData: ComparisonData[] = [
-    { name: data.country, gdp: data.gdp, fill: '#3b82f6' },
-  ];
-
-  if (data.id !== 'usa') {
-    chartData.push({ name: 'USA', gdp: US_GDP, fill: '#475569' });
-  }
-
-  // Determine which index data to show
-  const hasMultipleIndices = data.indices && data.indices.length > 0;
-  
-  const activeIndex = hasMultipleIndices && data.indices
-    ? data.indices[selectedIndex]
-    : {
-        name: data.indexName,
-        value: data.marketValue,
-        notes: data.notes
-      };
+  const idx = data.indexes[Math.min(tab, data.indexes.length - 1)];
+  const up = idx.change2025 >= 0;
+  const maxGdp = Math.max(usGdp, data.gdp.trillions);
+  const bar = (v: number) => `${Math.max(2, (v / maxGdp) * 100)}%`;
 
   return (
-    <div className="absolute top-4 right-4 z-20 w-full max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700 text-white rounded-xl shadow-2xl overflow-hidden animate-in slide-in-from-right duration-300">
-      
+    <div
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[62dvh] rounded-t-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-4 sm:right-4 sm:w-[360px] lg:w-[420px] sm:max-h-[calc(100dvh-10rem)] [@media(max-height:500px)]:top-2 [@media(max-height:500px)]:max-h-[calc(100dvh-1rem)] sm:rounded-2xl bg-slate-900/95 backdrop-blur-md border border-slate-700 text-white shadow-2xl flex flex-col"
+      role="dialog"
+      aria-label={`${data.name} stock market facts`}
+      onPointerDown={onUserInteract}
+      onWheel={onUserInteract}
+    >
       {/* Header */}
-      <div className="bg-slate-800/80 p-4 flex justify-between items-center border-b border-slate-700">
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <span className="text-2xl">{data.flag}</span>
-          {data.country}
-        </h2>
-        <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded-full transition-colors">
-          <X className="w-5 h-5 text-slate-400" />
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-700">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold flex items-center gap-2 leading-tight">
+            <span className="text-2xl" aria-hidden="true">{data.flag}</span>
+            <span>{data.name}</span>
+          </h2>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="inline-block text-xs font-semibold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: `${REGION_COLORS[data.region]}66` }}>
+              {data.region}
+            </span>
+            {isTouring && (
+              <button onClick={onStopTour} className="flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white">
+                <Square className="w-3 h-3 fill-current" /> Touring: tap to stop
+              </button>
+            )}
+          </div>
+        </div>
+        <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-slate-700 rounded-full transition-colors flex-none">
+          <X className="w-5 h-5 text-slate-300" />
         </button>
       </div>
 
-      <div className="p-5 overflow-y-auto max-h-[80vh] custom-scrollbar space-y-6">
-        
-        {/* Market Section */}
-        <section className="space-y-2">
-            <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm uppercase tracking-wider">
-                <Info className="w-4 h-4" /> Stock Market
-            </div>
-            
-            {/* Multiple Index Tabs */}
-            {hasMultipleIndices && data.indices && (
-                <div className="flex gap-2 mb-3 overflow-x-auto pb-2 custom-scrollbar">
-                    {data.indices.map((idx, i) => (
-                        <button
-                            key={idx.name}
-                            onClick={() => setSelectedIndex(i)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
-                                selectedIndex === i 
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' 
-                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
-                            }`}
-                        >
-                            {idx.name}
-                        </button>
-                    ))}
-                </div>
-            )}
+      <div className="overflow-y-auto custom-scrollbar px-5 py-4 space-y-5">
+        {/* Index tabs */}
+        {data.indexes.length > 1 && (
+          <div className="flex gap-2 flex-wrap">
+            {data.indexes.map((x, i) => (
+              <button
+                key={x.name}
+                onClick={() => setTab(i)}
+                className={`px-3 py-1.5 rounded-full text-sm font-bold border transition-colors ${
+                  tab === i ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                {x.name}
+              </button>
+            ))}
+          </div>
+        )}
 
-            <div className="bg-slate-800 p-3 rounded-lg border border-slate-700 transition-all duration-300">
-                <h3 className="text-lg font-bold text-white">{activeIndex.name}</h3>
-                <p className="text-slate-400 text-sm mt-1 mb-2 italic min-h-[3rem]">"{activeIndex.notes}"</p>
-                <div className="flex justify-between items-end border-t border-slate-700 pt-2 mt-2">
-                    <div>
-                        <span className="text-slate-400 text-sm">Index Value</span>
-                        {lastUpdated && (
-                            <div className="text-xs text-slate-500">
-                                as of {new Date(lastUpdated).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                    hour: 'numeric',
-                                    minute: '2-digit'
-                                })}
-                            </div>
-                        )}
-                    </div>
-                    <span className="text-xl font-mono text-emerald-400 font-bold">{activeIndex.value}</span>
-                </div>
+        {/* Index card */}
+        <section className="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-3">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Stock market index</div>
+            <h3 className="text-2xl font-extrabold leading-tight mt-0.5">{idx.name}</h3>
+            {idx.fullName !== idx.name && <p className="text-sm text-slate-400 leading-snug">{idx.fullName}</p>}
+          </div>
+          <p className="text-[15px] text-slate-200 leading-snug">{idx.tracks}</p>
+
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="bg-slate-900/70 rounded-lg p-2.5">
+              <div className="flex items-center gap-1.5 text-slate-400 text-xs"><Building2 className="w-3.5 h-3.5" /> Companies</div>
+              <div className="font-bold mt-0.5">{idx.companies}</div>
             </div>
+            <div className="bg-slate-900/70 rounded-lg p-2.5">
+              <div className="flex items-center gap-1.5 text-slate-400 text-xs"><Calendar className="w-3.5 h-3.5" /> Started</div>
+              <div className="font-bold mt-0.5">{idx.started}</div>
+            </div>
+            <div className="bg-slate-900/70 rounded-lg p-2.5 col-span-2">
+              <div className="flex items-center gap-1.5 text-slate-400 text-xs"><Landmark className="w-3.5 h-3.5" /> Stock exchange</div>
+              <div className="font-bold mt-0.5 leading-snug">{idx.exchange}</div>
+            </div>
+          </div>
+
+          <div>
+            <div className="text-xs text-slate-400 mb-1.5">Well-known companies in it</div>
+            <div className="flex flex-wrap gap-1.5">
+              {idx.members.map(m => (
+                <span key={m} className="text-sm bg-slate-700/70 border border-slate-600 rounded-full px-2.5 py-0.5">{m}</span>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t border-slate-700 pt-3 flex items-end justify-between gap-3">
+            <div>
+              <div className="text-xs text-slate-400">Level at the end of 2025</div>
+              <div className="text-2xl font-extrabold font-mono tracking-tight">{idx.close2025}</div>
+              <div className="text-xs text-slate-400">Closing level, {idx.close2025Date}</div>
+            </div>
+            <div className={`flex items-center gap-1 text-sm font-bold px-2.5 py-1 rounded-lg ${up ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
+              {up ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              <span>{pct(idx.change2025)} in 2025</span>
+            </div>
+          </div>
+          {idx.note && <p className="text-xs text-slate-300 leading-snug">{idx.note}</p>}
         </section>
 
-        {/* Currency Section */}
+        {/* Currency */}
         <section className="space-y-2">
-             <div className="flex items-center gap-2 text-blue-400 font-semibold text-sm uppercase tracking-wider">
-                <span className="text-lg">💱</span> Currency
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-                <div className="bg-slate-800 p-3 rounded-lg border border-slate-700">
-                    <div className="text-xs text-slate-400">Currency</div>
-                    <div className="font-semibold">{data.currency} ({data.currencySymbol})</div>
-                </div>
-                <div className="bg-slate-800 p-3 rounded-lg border border-slate-700">
-                    <div className="text-xs text-slate-400">Exchange Rate</div>
-                    <div className="font-semibold text-sm">{data.exchangeRate}</div>
-                </div>
-            </div>
+          <div className="flex items-center gap-2 text-sky-400 font-semibold text-xs uppercase tracking-wider"><Coins className="w-4 h-4" /> Currency</div>
+          <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-sm space-y-1">
+            <div><span className="font-bold">{data.currency.name}</span> <span className="text-slate-400">({data.currency.code}{data.currency.symbol ? `, ${data.currency.symbol}` : ''})</span></div>
+            {data.id === 'usa'
+              ? <div className="text-slate-300">The U.S. dollar is the base for the exchange rates in this app.</div>
+              : <div className="text-slate-300">1 U.S. dollar = <span className="font-bold text-white">{data.currency.perUsd} {data.currency.code}</span> <span className="text-slate-400">({data.currency.rateDate})</span></div>}
+          </div>
         </section>
 
-        {/* Economics Section */}
+        {/* Economy */}
         <section className="space-y-2">
-             <div className="flex items-center gap-2 text-purple-400 font-semibold text-sm uppercase tracking-wider">
-                <span className="text-lg">🌍</span> Economy (GDP)
-            </div>
-            <div className="bg-slate-800 p-4 rounded-lg border border-slate-700">
-                <div className="text-sm text-slate-400 mb-2">GDP Comparison (Trillions USD)</div>
-                <div className="h-32 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} layout="vertical">
-                            <XAxis type="number" hide />
-                            <YAxis dataKey="name" type="category" width={80} tick={{fill: '#94a3b8', fontSize: 12}} />
-                            <Tooltip 
-                                contentStyle={{backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff'}}
-                                itemStyle={{color: '#fff'}}
-                                cursor={{fill: 'transparent'}}
-                            />
-                            <Bar dataKey="gdp" radius={[0, 4, 4, 0]} barSize={20}>
-                                {chartData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
+          <div className="flex items-center gap-2 text-violet-400 font-semibold text-xs uppercase tracking-wider"><Globe2 className="w-4 h-4" /> Size of the economy</div>
+          <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-sm space-y-2">
+            <div>GDP in {data.gdp.year}: <span className="font-bold">{money(data.gdp.trillions)}</span></div>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-28 flex-none leading-tight text-slate-300">{data.name}</span>
+                <div className="flex-1 h-3 bg-slate-900 rounded"><div className="h-3 rounded bg-violet-500" style={{ width: bar(data.gdp.trillions) }} /></div>
+              </div>
+              {data.id !== 'usa' && (
+                <div className="flex items-center gap-2">
+                  <span className="w-28 flex-none leading-tight text-slate-300">United States</span>
+                  <div className="flex-1 h-3 bg-slate-900 rounded"><div className="h-3 rounded bg-slate-500" style={{ width: bar(usGdp) }} /></div>
                 </div>
-                <div className="mt-2 text-xs text-slate-500 text-center">
-                    Higher bar = Bigger economy
-                </div>
+              )}
             </div>
+            {data.id !== 'usa' && <div className="text-xs text-slate-400">Compared with the United States ({money(usGdp)})</div>}
+          </div>
         </section>
 
-        {/* Fun Fact */}
-        <div className="bg-amber-900/30 border border-amber-700/50 p-4 rounded-lg">
-            <h4 className="flex items-center gap-2 text-amber-400 font-bold text-sm mb-1">
-                <span>💡</span> Fun Fact
-            </h4>
-            <p className="text-amber-100 text-sm leading-relaxed">
-                {data.funFact}
-            </p>
-        </div>
+        {/* Fun fact */}
+        <section className="bg-amber-900/30 border border-amber-700/50 p-4 rounded-xl">
+          <h4 className="flex items-center gap-2 text-amber-300 font-bold text-sm mb-1"><Lightbulb className="w-4 h-4" /> Fun fact</h4>
+          <p className="text-amber-50 text-sm leading-relaxed">{data.funFact}</p>
+        </section>
+
+        <p className="text-xs text-slate-400 leading-snug pb-1">Index levels and exchange rates change every trading day. The ones shown here are from the end of 2025. For learning only, not a recommendation.</p>
       </div>
     </div>
   );

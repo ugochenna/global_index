@@ -1,7 +1,7 @@
 import { Place, Region } from '../types';
 
 // Checked facts. Index levels are closing levels on the last trading day of 2025.
-// Exchange rates: local money for 1 U.S. dollar at the end of 2025. GDP: World Bank, 2024, current U.S. dollars.
+// Exchange rates: local money for 1 U.S. dollar at the end of 2025. GDP: World Bank, 2025, current U.S. dollars (UAE: IMF World Economic Outlook, 2025, because the World Bank has no 2025 figure for it yet).
 // Update the levels, rates and GDP once a year.
 export const PLACES: Place[] = [
   {
@@ -19,8 +19,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 29.3,
-      "year": "2024"
+      "trillions": 30.77,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -94,8 +94,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 2.27,
-      "year": "2024"
+      "trillions": 2.32,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -133,7 +133,7 @@ export const PLACES: Place[] = [
     },
     "gdp": {
       "trillions": 1.83,
-      "year": "2024"
+      "year": "2025"
     },
     "indexes": [
       {
@@ -170,8 +170,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 2.19,
-      "year": "2024"
+      "trillions": 2.28,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -209,8 +209,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 30, 2025"
     },
     "gdp": {
-      "trillions": 0.638,
-      "year": "2024"
+      "trillions": 0.683,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -248,8 +248,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.421,
-      "year": "2024"
+      "trillions": 0.457,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -286,8 +286,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 30, 2025"
     },
     "gdp": {
-      "trillions": 0.329,
-      "year": "2024"
+      "trillions": 0.357,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -324,8 +324,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 3.7,
-      "year": "2024"
+      "trillions": 4.0,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -369,8 +369,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 4.69,
-      "year": "2024"
+      "trillions": 5.05,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -408,8 +408,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 3.16,
-      "year": "2024"
+      "trillions": 3.37,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -446,8 +446,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 2.38,
-      "year": "2024"
+      "trillions": 2.55,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -484,8 +484,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.73,
-      "year": "2024"
+      "trillions": 1.91,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -522,8 +522,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.21,
-      "year": "2024"
+      "trillions": 1.33,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -563,8 +563,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.97,
-      "year": "2024"
+      "trillions": 1.04,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -601,8 +601,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.252,
-      "year": "2024"
+      "trillions": 0.291,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -639,8 +639,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.401,
-      "year": "2024"
+      "trillions": 0.427,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -677,8 +677,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.389,
-      "year": "2024"
+      "trillions": 0.365,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -715,8 +715,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.161,
-      "year": "2024"
+      "trillions": 0.182,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -753,8 +753,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.25,
-      "year": "2024"
+      "trillions": 1.28,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -791,8 +791,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.552,
-      "year": "2024"
+      "trillions": 0.614,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -851,8 +851,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 4.19,
-      "year": "2024"
+      "trillions": 4.44,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -889,8 +889,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 18.73,
-      "year": "2024"
+      "trillions": 19.5,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -927,8 +927,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.408,
-      "year": "2024"
+      "trillions": 0.427,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -968,8 +968,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 3.76,
-      "year": "2024"
+      "trillions": 3.96,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -1022,8 +1022,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.88,
-      "year": "2024"
+      "trillions": 1.87,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -1063,8 +1063,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.573,
-      "year": "2024"
+      "trillions": 0.604,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -1101,8 +1101,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.4,
-      "year": "2024"
+      "trillions": 1.45,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -1139,8 +1139,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 1.76,
-      "year": "2024"
+      "trillions": 1.8,
+      "year": "2025"
     },
     "indexes": [
       {
@@ -1177,8 +1177,8 @@ export const PLACES: Place[] = [
       "rateDate": "Dec 31, 2025"
     },
     "gdp": {
-      "trillions": 0.261,
-      "year": "2024"
+      "trillions": 0.264,
+      "year": "2025"
     },
     "indexes": [
       {
